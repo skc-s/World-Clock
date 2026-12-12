@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="World clock and time zone converter">
+<link rel="icon" href="icons/icon-192.png">
+<title>世界時計</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans",Roboto,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,select,input{font:inherit;min-height:40px}
+button{cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.top select{border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:8px 10px;font-size:14px}
+.seg{display:flex;border:1px solid #d1d5db;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 14px;font-size:14px;color:#4b5563;min-height:40px}
+.seg button.on{background:#111827;color:#fff;font-weight:700}
+.hero{text-align:center;padding:18px 8px 22px;border-bottom:1px solid #e5e7eb}
+.hero .label{font-size:13px;color:#6b7280;letter-spacing:.04em}
+.hero .time{font-size:clamp(52px,13vw,84px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hero .time .sec{font-size:.42em;color:#9ca3af;font-weight:700}
+.hero .date{font-size:16px;color:#374151;margin-top:4px}
+.hero .tz{font-size:13px;color:#9ca3af;margin-top:2px}
+h2{font-size:18px;margin:28px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{border:1px solid #e5e7eb;border-radius:16px;padding:16px;background:#fff;position:relative}
+.card .row{display:flex;align-items:center;gap:14px}
+.analog{width:58px;height:58px;flex:0 0 58px}
+.analog .face{fill:#fff;stroke:#d1d5db;stroke-width:2}
+.analog .hand{stroke:#111827;stroke-linecap:round}
+.analog .hand.m{stroke:#2563eb}
+.analog .dot{fill:#111827}
+.city{font-size:17px;font-weight:700;line-height:1.25}
+.country{font-size:13px;color:#6b7280}
+.ctime{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:10px}
+.ctime .sec{font-size:16px;color:#9ca3af;font-weight:600}
+.cdate{font-size:14px;color:#4b5563}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.badge{font-size:12px;border:1px solid #e5e7eb;border-radius:999px;padding:4px 9px;color:#374151;background:#f9fafb;display:inline-flex;align-items:center;gap:5px}
+.badge svg{width:14px;height:14px}
+.remove{position:absolute;top:8px;inset-inline-end:8px;width:36px;height:36px;min-height:36px;border:0;background:transparent;color:#9ca3af;font-size:20px;border-radius:50%;line-height:1}
+.remove:hover{background:#f3f4f6;color:#111827}
+.addbox{border:1px solid #e5e7eb;border-radius:16px;padding:16px;margin-top:12px}
+.addbox input[type=search]{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:16px;background:#fff}
+.results{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.results button{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:8px 14px;font-size:14px}
+.results button:hover{border-color:#2563eb;color:#2563eb}
+.empty{color:#6b7280;font-size:14px;padding:8px 0}
+.reset{background:none;border:0;color:#2563eb;font-size:14px;padding:8px 4px}
+.conv{border:1px solid #e5e7eb;border-radius:16px;padding:16px}
+.conv .controls{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+.conv label{font-size:13px;color:#6b7280;display:block;margin-bottom:5px}
+.conv input,.conv select{width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;font-size:15px;background:#fff}
+.nowbtn{align-self:end;border:1px solid #d1d5db;background:#fff;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600}
+.convlist{margin-top:14px;border-top:1px solid #f3f4f6}
+.convrow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;border-bottom:1px solid #f3f4f6;flex-wrap:wrap}
+.convrow .c{font-weight:700}
+.convrow .c span{font-weight:400;color:#6b7280;font-size:13px;margin-inline-start:6px}
+.convrow .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:17px;text-align:end}
+.convrow .t span{display:block;font-weight:400;color:#6b7280;font-size:13px}
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr}
+  .conv .controls{grid-template-columns:1fr}
+  .nowbtn{width:100%}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./service-worker.js").catch(function(){});});}</script>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <div class="seg" role="group" aria-label="hour format">
+      <button id="h24" class="on" type="button">24h</button>
+      <button id="h12" type="button">12h</button>
+    </div>
+    <select id="lang" aria-label="Language"></select>
+  </div>
+
+  <section class="hero">
+    <div class="label" id="localLabel"></div>
+    <div class="time" id="localTime">--:--</div>
+    <div class="date" id="localDate"></div>
+    <div class="tz" id="localTz"></div>
+  </section>
+
+  <h2 id="citiesTitle"></h2>
+  <div class="grid" id="grid"></div>
+  <div class="addbox">
+    <input type="search" id="search" autocomplete="off">
+    <div class="results" id="results"></div>
+    <button class="reset" id="reset" type="button"></button>
+  </div>
+
+  <h2 id="convTitle"></h2>
+  <section class="conv">
+    <div class="controls">
+      <div>
+        <label id="dtLabel" for="dt"></label>
+        <input type="datetime-local" id="dt">
+      </div>
+      <div>
+        <label id="srcLabel" for="src"></label>
+        <select id="src"></select>
+      </div>
+      <button class="nowbtn" id="nowBtn" type="button"></button>
+    </div>
+    <div class="convlist" id="convList"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+var LANGS=[
+ {code:"ja",label:"日本語",locale:"ja-JP"},
+ {code:"en",label:"English",locale:"en-US"},
+ {code:"es",label:"Español",locale:"es-ES"},
+ {code:"fr",label:"Français",locale:"fr-FR"},
+ {code:"de",label:"Deutsch",locale:"de-DE"},
+ {code:"pt",label:"Português",locale:"pt-BR"},
+ {code:"it",label:"Italiano",locale:"it-IT"},
+ {code:"ru",label:"Русский",locale:"ru-RU"},
+ {code:"zh",label:"中文",locale:"zh-CN"},
+ {code:"ko",label:"한국어",locale:"ko-KR"},
+ {code:"hi",label:"हिन्दी",locale:"hi-IN"},
+ {code:"ar",label:"العربية",locale:"ar-EG"}
+];
+var T={
+ja:{local:"あなたの現在時刻",cities:"世界の都市",add:"都市を追加（名前で検索）",reset:"初期の都市に戻す",conv:"時差変換",dt:"日時",src:"基準の都市",now:"今の時刻",remove:"削除",day:"昼",morning:"朝",evening:"夕方",night:"夜",today:"今日",tomorrow:"明日",yesterday:"昨日",same:"時差なし",ahead:"時間進んでいる",behind:"時間遅れている",noMatch:"見つかりません",empty:"都市がありません。下から追加してください。",yourCity:"現在地"},
+en:{local:"Your local time",cities:"Cities around the world",add:"Add a city (search by name)",reset:"Reset to default cities",conv:"Time zone converter",dt:"Date & time",src:"Base city",now:"Now",remove:"Remove",day:"Daytime",morning:"Morning",evening:"Evening",night:"Night",today:"Today",tomorrow:"Tomorrow",yesterday:"Yesterday",same:"Same time",ahead:"h ahead",behind:"h behind",noMatch:"No matches",empty:"No cities yet. Add one below.",yourCity:"Local"},
+es:{local:"Tu hora local",cities:"Ciudades del mundo",add:"Añadir una ciudad (buscar por nombre)",reset:"Restablecer ciudades",conv:"Conversor de husos horarios",dt:"Fecha y hora",src:"Ciudad base",now:"Ahora",remove:"Quitar",day:"Día",morning:"Mañana",evening:"Tarde",night:"Noche",today:"Hoy",tomorrow:"Mañana",yesterday:"Ayer",same:"Misma hora",ahead:"h por delante",behind:"h por detrás",noMatch:"Sin resultados",empty:"Aún no hay ciudades. Añade una abajo.",yourCity:"Local"},
+fr:{local:"Votre heure locale",cities:"Villes du monde",add:"Ajouter une ville (rechercher)",reset:"Réinitialiser les villes",conv:"Convertisseur de fuseaux horaires",dt:"Date et heure",src:"Ville de référence",now:"Maintenant",remove:"Retirer",day:"Jour",morning:"Matin",evening:"Soir",night:"Nuit",today:"Aujourd'hui",tomorrow:"Demain",yesterday:"Hier",same:"Même heure",ahead:"h d'avance",behind:"h de retard",noMatch:"Aucun résultat",empty:"Aucune ville. Ajoutez-en une ci-dessous.",yourCity:"Local"},
+de:{local:"Ihre Ortszeit",cities:"Städte weltweit",add:"Stadt hinzufügen (Suche)",reset:"Standardstädte zurücksetzen",conv:"Zeitzonen-Umrechner",dt:"Datum & Uhrzeit",src:"Basisstadt",now:"Jetzt",remove:"Entfernen",day:"Tag",morning:"Morgen",evening:"Abend",night:"Nacht",today:"Heute",tomorrow:"Morgen",yesterday:"Gestern",same:"Gleiche Zeit",ahead:"Std. voraus",behind:"Std. zurück",noMatch:"Keine Treffer",empty:"Noch keine Städte. Unten hinzufügen.",yourCity:"Lokal"},
+pt:{local:"Seu horário local",cities:"Cidades do mundo",add:"Adicionar cidade (buscar pelo nome)",reset:"Restaurar cidades padrão",conv:"Conversor de fusos horários",dt:"Data e hora",src:"Cidade base",now:"Agora",remove:"Remover",day:"Dia",morning:"Manhã",evening:"Tarde",night:"Noite",today:"Hoje",tomorrow:"Amanhã",yesterday:"Ontem",same:"Mesmo horário",ahead:"h à frente",behind:"h atrás",noMatch:"Sem resultados",empty:"Nenhuma cidade ainda. Adicione abaixo.",yourCity:"Local"},
+it:{local:"La tua ora locale",cities:"Città nel mondo",add:"Aggiungi una città (cerca)",reset:"Ripristina città predefinite",conv:"Convertitore di fusi orari",dt:"Data e ora",src:"Città di riferimento",now:"Adesso",remove:"Rimuovi",day:"Giorno",morning:"Mattina",evening:"Sera",night:"Notte",today:"Oggi",tomorrow:"Domani",yesterday:"Ieri",same:"Stessa ora",ahead:"h avanti",behind:"h indietro",noMatch:"Nessun risultato",empty:"Nessuna città. Aggiungine una sotto.",yourCity:"Locale"},
+ru:{local:"Ваше местное время",cities:"Города мира",add:"Добавить город (поиск по названию)",reset:"Сбросить города",conv:"Конвертер часовых поясов",dt:"Дата и время",src:"Базовый город",now:"Сейчас",remove:"Убрать",day:"День",morning:"Утро",evening:"Вечер",night:"Ночь",today:"Сегодня",tomorrow:"Завтра",yesterday:"Вчера",same:"То же время",ahead:"ч впереди",behind:"ч позади",noMatch:"Ничего не найдено",empty:"Городов пока нет. Добавьте ниже.",yourCity:"Местное"},
+zh:{local:"您的当地时间",cities:"世界城市",add:"添加城市（按名称搜索）",reset:"恢复默认城市",conv:"时区转换",dt:"日期和时间",src:"基准城市",now:"现在",remove:"移除",day:"白天",morning:"上午",evening:"傍晚",night:"夜晚",today:"今天",tomorrow:"明天",yesterday:"昨天",same:"无时差",ahead:"小时 ahead",behind:"小时 behind",noMatch:"无匹配结果",empty:"暂无城市，请在下方添加。",yourCity:"本地"},
+ko:{local:"현재 지역 시간",cities:"세계 도시",add:"도시 추가 (이름 검색)",reset:"기본 도시로 초기화",conv:"시차 변환",dt:"날짜와 시간",src:"기준 도시",now:"지금",remove:"삭제",day:"낮",morning:"아침",evening:"저녁",night:"밤",today:"오늘",tomorrow:"내일",yesterday:"어제",same:"시차 없음",ahead:"시간 빠름",behind:"시간 느림",noMatch:"결과 없음",empty:"도시가 없습니다. 아래에서 추가하세요.",yourCity:"현재 위치"},
+hi:{local:"आपका स्थानीय समय",cities:"दुनिया के शहर",add:"शहर जोड़ें (नाम से खोजें)",reset:"डिफ़ॉल्ट शहर वापस लाएँ",conv:"समय क्षेत्र कनवर्टर",dt:"तिथि और समय",src:"आधार शहर",now:"अभी",remove:"हटाएँ",day:"दिन",morning:"सुबह",evening:"शाम",night:"रात",today:"आज",tomorrow:"कल",yesterday:"कल",same:"कोई अंतर नहीं",ahead:"घंटे आगे",behind:"घंटे पीछे",noMatch:"कोई परिणाम नहीं",empty:"अभी कोई शहर नहीं। नीचे जोड़ें।",yourCity:"स्थानीय"},
+ar:{local:"توقيتك المحلي",cities:"مدن العالم",add:"إضافة مدينة (ابحث بالاسم)",reset:"استعادة المدن الافتراضية",conv:"محول المناطق الزمنية",dt:"التاريخ والوقت",src:"المدينة الأساسية",now:"الآن",remove:"إزالة",day:"نهار",morning:"صباح",evening:"مساء",night:"ليل",today:"اليوم",tomorrow:"غدًا",yesterday:"أمس",same:"لا فرق",ahead:"ساعة متقدم",behind:"ساعة متأخر",noMatch:"لا نتائج",empty:"لا توجد مدن بعد. أضف واحدة أدناه.",yourCity:"محلي"}
+};
+/* zh ahead/behind wording fix */
+T.zh.ahead="小时快"; T.zh.behind="小时慢";
+
+/* [id, English, Japanese, country EN, country JA, IANA tz] */
+var CITIES=[
+["tokyo","Tokyo","東京","Japan","日本","Asia/Tokyo"],
+["osaka","Osaka","大阪","Japan","日本","Asia/Tokyo"],
+["seoul","Seoul","ソウル","South Korea","韓国","Asia/Seoul"],
+["beijing","Beijing","北京","China","中国","Asia/Shanghai"],
+["shanghai","Shanghai","上海","China","中国","Asia/Shanghai"],
+["hongkong","Hong Kong","香港","Hong Kong","香港","Asia/Hong_Kong"],
+["taipei","Taipei","台北","Taiwan","台湾","Asia/Taipei"],
+["singapore","Singapore","シンガポール","Singapore","シンガポール","Asia/Singapore"],
+["bangkok","Bangkok","バンコク","Thailand","タイ","Asia/Bangkok"],
+["jakarta","Jakarta","ジャカルタ","Indonesia","インドネシア","Asia/Jakarta"],
+["manila","Manila","マニラ","Philippines","フィリピン","Asia/Manila"],
+["hanoi","Hanoi","ハノイ","Vietnam","ベトナム","Asia/Ho_Chi_Minh"],
+["kualalumpur","Kuala Lumpur","クアラルンプール","Malaysia","マレーシア","Asia/Kuala_Lumpur"],
+["mumbai","Mumbai","ムンバイ","India","インド","Asia/Kolkata"],
+["delhi","Delhi","デリー","India","インド","Asia/Kolkata"],
+["karachi","Karachi","カラチ","Pakistan","パキスタン","Asia/Karachi"],
+["dhaka","Dhaka","ダッカ","Bangladesh","バングラデシュ","Asia/Dhaka"],
+["dubai","Dubai","ドバイ","UAE","アラブ首長国連邦","Asia/Dubai"],
+["riyadh","Riyadh","リヤド","Saudi Arabia","サウジアラビア","Asia/Riyadh"],
+["tehran","Tehran","テヘラン","Iran","イラン","Asia/Tehran"],
+["istanbul","Istanbul","イスタンブール","Türkiye","トルコ","Europe/Istanbul"],
+["moscow","Moscow","モスクワ","Russia","ロシア","Europe/Moscow"],
+["cairo","Cairo","カイロ","Egypt","エジプト","Africa/Cairo"],
+["lagos","Lagos","ラゴス","Nigeria","ナイジェリア","Africa/Lagos"],
+["nairobi","Nairobi","ナイロビ","Kenya","ケニア","Africa/Nairobi"],
+["johannesburg","Johannesburg","ヨハネスブルグ","South Africa","南アフリカ","Africa/Johannesburg"],
+["london","London","ロンドン","United Kingdom","イギリス","Europe/London"],
+["paris","Paris","パリ","France","フランス","Europe/Paris"],
+["berlin","Berlin","ベルリン","Germany","ドイツ","Europe/Berlin"],
+["madrid","Madrid","マドリード","Spain","スペイン","Europe/Madrid"],
+["rome","Rome","ローマ","Italy","イタリア","Europe/Rome"],
+["amsterdam","Amsterdam","アムステルダム","Netherlands","オランダ","Europe/Amsterdam"],
+["stockholm","Stockholm","ストックホルム","Sweden","スウェーデン","Europe/Stockholm"],
+["athens","Athens","アテネ","Greece","ギリシャ","Europe/Athens"],
+["lisbon","Lisbon","リスボン","Portugal","ポルトガル","Europe/Lisbon"],
+["newyork","New York","ニューヨーク","United States","アメリカ","America/New_York"],
+["chicago","Chicago","シカゴ","United States","アメリカ","America/Chicago"],
+["denver","Denver","デンバー","United States","アメリカ","America/Denver"],
+["losangeles","Los Angeles","ロサンゼルス","United States","アメリカ","America/Los_Angeles"],
+["anchorage","Anchorage","アンカレッジ","United States","アメリカ","America/Anchorage"],
+["honolulu","Honolulu","ホノルル","United States","アメリカ","Pacific/Honolulu"],
+["toronto","Toronto","トロント","Canada","カナダ","America/Toronto"],
+["vancouver","Vancouver","バンクーバー","Canada","カナダ","America/Vancouver"],
+["mexicocity","Mexico City","メキシコシティ","Mexico","メキシコ","America/Mexico_City"],
+["saopaulo","São Paulo","サンパウロ","Brazil","ブラジル","America/Sao_Paulo"],
+["buenosaires","Buenos Aires","ブエノスアイレス","Argentina","アルゼンチン","America/Argentina/Buenos_Aires"],
+["santiago","Santiago","サンティアゴ","Chile","チリ","America/Santiago"],
+["lima","Lima","リマ","Peru","ペルー","America/Lima"],
+["bogota","Bogotá","ボゴタ","Colombia","コロンビア","America/Bogota"],
+["sydney","Sydney","シドニー","Australia","オーストラリア","Australia/Sydney"],
+["melbourne","Melbourne","メルボルン","Australia","オーストラリア","Australia/Melbourne"],
+["brisbane","Brisbane","ブリスベン","Australia","オーストラリア","Australia/Brisbane"],
+["perth","Perth","パース","Australia","オーストラリア","Australia/Perth"],
+["auckland","Auckland","オークランド","New Zealand","ニュージーランド","Pacific/Auckland"]
+];
+var byId={}; CITIES.forEach(function(c){byId[c[0]]=c;});
+var DEFAULTS=["tokyo","london","newyork","paris","losangeles","sydney"];
+var selected=DEFAULTS.slice();
+var lang="en", hour12=false;
+var localTz=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+
+function detectLang(){
+  var list=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];
+  for(var i=0;i<list.length;i++){
+    var code=String(list[i]).toLowerCase().split("-")[0];
+    for(var j=0;j<LANGS.length;j++) if(LANGS[j].code===code) return code;
+  }
+  return "en";
+}
+function locale(){for(var i=0;i<LANGS.length;i++)if(LANGS[i].code===lang)return LANGS[i].locale;return"en-US";}
+function t(){return T[lang]||T.en;}
+function cityName(c){return lang==="ja"?c[2]:c[1];}
+function countryName(c){return lang==="ja"?c[4]:c[3];}
+function esc(s){return String(s).replace(/[&<>"']/g,function(ch){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});}
+
+function partsIn(date,tz){
+  var p=new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  var o={}; p.forEach(function(x){o[x.type]=parseInt(x.value,10);});
+  if(o.hour===24)o.hour=0;
+  return o;
+}
+function offsetMin(date,tz){
+  var o=partsIn(date,tz);
+  var asUTC=Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second);
+  return Math.round((asUTC-Math.floor(date.getTime()/1000)*1000)/60000);
+}
+function fmtTime(date,tz,withSec){
+  var opts={timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:hour12};
+  if(withSec)opts.second="2-digit";
+  return new Intl.DateTimeFormat(locale(),opts).format(date);
+}
+function fmtDate(date,tz){
+  return new Intl.DateTimeFormat(locale(),{timeZone:tz,weekday:"short",year:"numeric",month:"short",day:"numeric"}).format(date);
+}
+function dayPart(hour){
+  if(hour>=5&&hour<11)return["morning",true];
+  if(hour>=11&&hour<17)return["day",true];
+  if(hour>=17&&hour<20)return["evening",false];
+  return["night",false];
+}
+var SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="#fbbf24" stroke="none"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+var MOON='<svg viewBox="0 0 24 24" fill="#6366f1"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';
+
+function analogSVG(o){
+  var hDeg=((o.hour%12)+o.minute/60)*30, mDeg=(o.minute+o.second/60)*6;
+  var ticks="";
+  for(var i=0;i<12;i++){var a=i*30*Math.PI/180;var r1=i%3===0?21:23.5;
+    ticks+='<line x1="'+(29+Math.sin(a)*r1)+'" y1="'+(29-Math.cos(a)*r1)+'" x2="'+(29+Math.sin(a)*25)+'" y2="'+(29-Math.cos(a)*25)+'" stroke="#d1d5db" stroke-width="1.5"/>';}
+  return '<svg class="analog" viewBox="0 0 58 58" aria-hidden="true"><circle class="face" cx="29" cy="29" r="27"/>'+ticks+
+   '<line class="hand" x1="29" y1="29" x2="29" y2="16" stroke-width="3.5" transform="rotate('+hDeg+' 29 29)"/>'+
+   '<line class="hand m" x1="29" y1="29" x2="29" y2="10" stroke-width="2.5" transform="rotate('+mDeg+' 29 29)"/>'+
+   '<circle class="dot" cx="29" cy="29" r="2.6"/></svg>';
+}
+
+function diffLabel(date,tz){
+  var d=offsetMin(date,tz)-offsetMin(date,localTz);
+  if(d===0)return t().same;
+  var abs=Math.abs(d), h=Math.floor(abs/60), m=abs%60;
+  var num=m?h+":"+(m<10?"0":"")+m:String(h);
+  if(lang==="ja")return num+t()[d>0?"ahead":"behind"];
+  return num+" "+t()[d>0?"ahead":"behind"];
+}
+function relDay(date,tz){
+  var a=partsIn(date,tz), b=partsIn(date,localTz);
+  var da=Date.UTC(a.year,a.month-1,a.day), db=Date.UTC(b.year,b.month-1,b.day);
+  var diff=Math.round((da-db)/86400000);
+  if(diff===0)return t().today;
+  if(diff===1)return t().tomorrow;
+  if(diff===-1)return t().yesterday;
+  return (diff>0?"+":"")+diff+"d";
+}
+
+function renderCities(now){
+  var grid=document.getElementById("grid");
+  if(!selected.length){grid.innerHTML='<div class="empty">'+esc(t().empty)+'</div>';return;}
+  grid.innerHTML=selected.map(function(id){
+    var c=byId[id], tz=c[5], o=partsIn(now,tz), dp=dayPart(o.hour);
+    var timeStr=fmtTime(now,tz,false);
+    var sec=String(o.second).padStart(2,"0");
+    var isLocal=tz===localTz;
+    return '<article class="card">'+
+      '<button class="remove" type="button" data-remove="'+id+'" aria-label="'+esc(t().remove)+' '+esc(cityName(c))+'" title="'+esc(t().remove)+'">×</button>'+
+      '<div class="row">'+analogSVG(o)+'<div><div class="city">'+esc(cityName(c))+'</div><div class="country">'+esc(countryName(c))+(isLocal?' · '+esc(t().yourCity):'')+'</div></div></div>'+
+      '<div class="ctime">'+esc(timeStr)+' <span class="sec">'+sec+'</span></div>'+
+      '<div class="cdate">'+esc(fmtDate(now,tz))+'</div>'+
+      '<div class="meta"><span class="badge">'+(dp[1]?SUN:MOON)+esc(t()[dp[0]])+'</span>'+
+      '<span class="badge">'+esc(relDay(now,tz))+'</span>'+
+      '<span class="badge">'+esc(diffLabel(now,tz))+'</span></div>'+
+    '</article>';
+  }).join("");
+  grid.querySelectorAll("[data-remove]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      selected=selected.filter(function(x){return x!==btn.getAttribute("data-remove");});
+      renderAll();
+    });
+  });
+}
+
+function renderResults(){
+  var q=document.getElementById("search").value.trim().toLowerCase();
+  var box=document.getElementById("results");
+  var avail=CITIES.filter(function(c){
+    if(selected.indexOf(c[0])>=0)return false;
+    if(!q)return true;
+    return (c[1]+" "+c[2]+" "+c[3]+" "+c[4]).toLowerCase().indexOf(q)>=0;
+  }).slice(0,q?30:14);
+  if(!avail.length){box.innerHTML='<span class="empty">'+esc(t().noMatch)+'</span>';return;}
+  box.innerHTML=avail.map(function(c){
+    return '<button type="button" data-add="'+c[0]+'">+ '+esc(cityName(c))+'</button>';
+  }).join("");
+  box.querySelectorAll("[data-add]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      selected.push(btn.getAttribute("data-add"));
+      document.getElementById("search").value="";
+      renderAll();
+    });
+  });
+}
+
+function renderSrc(){
+  var sel=document.getElementById("src"), prev=sel.value;
+  var opts='<option value="__local">'+esc(t().yourCity)+' ('+esc(localTz)+')</option>';
+  opts+=selected.map(function(id){var c=byId[id];return '<option value="'+id+'">'+esc(cityName(c))+'</option>';}).join("");
+  sel.innerHTML=opts;
+  if(prev&&sel.querySelector('option[value="'+prev+'"]'))sel.value=prev;
+}
+function wallToInstant(val,tz){
+  var m=val.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!m)return null;
+  var wallUTC=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);
+  var guess=new Date(wallUTC);
+  var inst=new Date(wallUTC-offsetMin(guess,tz)*60000);
+  inst=new Date(wallUTC-offsetMin(inst,tz)*60000);
+  return inst;
+}
+function renderConv(){
+  var val=document.getElementById("dt").value;
+  var srcVal=document.getElementById("src").value;
+  var srcTz=srcVal==="__local"||!byId[srcVal]?localTz:byId[srcVal][5];
+  var list=document.getElementById("convList");
+  if(!val){list.innerHTML="";return;}
+  var inst=wallToInstant(val,srcTz);
+  if(!inst){list.innerHTML="";return;}
+  var rows=[{name:t().yourCity,country:localTz,tz:localTz}].concat(selected.map(function(id){
+    var c=byId[id];return{name:cityName(c),country:countryName(c),tz:c[5]};
+  }));
+  list.innerHTML=rows.map(function(r){
+    var o=partsIn(inst,r.tz), dp=dayPart(o.hour);
+    return '<div class="convrow"><div class="c">'+esc(r.name)+'<span>'+esc(r.country)+'</span></div>'+
+      '<div class="t">'+esc(fmtTime(inst,r.tz,false))+'<span>'+esc(fmtDate(inst,r.tz))+' · '+esc(t()[dp[0]])+'</span></div></div>';
+  }).join("");
+}
+function setNow(){
+  var o=partsIn(new Date(),localTz);
+  var pad=function(n){return String(n).padStart(2,"0");};
+  document.getElementById("dt").value=o.year+"-"+pad(o.month)+"-"+pad(o.day)+"T"+pad(o.hour)+":"+pad(o.minute);
+  document.getElementById("src").value="__local";
+}
+function renderText(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.getElementById("localLabel").textContent=t().local;
+  document.getElementById("citiesTitle").textContent=t().cities;
+  document.getElementById("convTitle").textContent=t().conv;
+  document.getElementById("dtLabel").textContent=t().dt;
+  document.getElementById("srcLabel").textContent=t().src;
+  document.getElementById("nowBtn").textContent=t().now;
+  document.getElementById("reset").textContent=t().reset;
+  document.getElementById("search").placeholder=t().add;
+  document.getElementById("search").setAttribute("aria-label",t().add);
+  document.getElementById("h24").classList.toggle("on",!hour12);
+  document.getElementById("h12").classList.toggle("on",hour12);
+}
+function tick(){
+  var now=new Date(), o=partsIn(now,localTz);
+  var main=fmtTime(now,localTz,false);
+  document.getElementById("localTime").innerHTML=esc(main)+' <span class="sec">'+String(o.second).padStart(2,"0")+'</span>';
+  document.getElementById("localDate").textContent=fmtDate(now,localTz);
+  document.getElementById("localTz").textContent=localTz.replace(/_/g," ");
+  renderCities(now);
+}
+function renderAll(){renderText();renderResults();renderSrc();renderConv();tick();}
+
+/* init */
+lang=detectLang();
+var langSel=document.getElementById("lang");
+langSel.innerHTML=LANGS.map(function(l){return '<option value="'+l.code+'">'+l.label+'</option>';}).join("");
+langSel.value=lang;
+langSel.addEventListener("change",function(){lang=langSel.value;renderAll();});
+document.getElementById("h24").addEventListener("click",function(){hour12=false;renderAll();});
+document.getElementById("h12").addEventListener("click",function(){hour12=true;renderAll();});
+document.getElementById("search").addEventListener("input",renderResults);
+document.getElementById("reset").addEventListener("click",function(){selected=DEFAULTS.slice();renderAll();});
+document.getElementById("dt").addEventListener("input",renderConv);
+document.getElementById("src").addEventListener("change",renderConv);
+document.getElementById("nowBtn").addEventListener("click",function(){setNow();renderConv();});
+renderAll();
+setNow();renderConv();
+setInterval(tick,1000);
+</script>
+</body>
+</html>
