@@ -1,4 +1,4 @@
-const CACHE = 'world-clock-shell-v2';
+const CACHE = 'world-clock-shell-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png'];
 self.addEventListener('install', (e) => {

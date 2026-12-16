@@ -71,6 +71,12 @@ h2{font-size:18px;margin:28px 0 12px}
   .conv .controls{grid-template-columns:1fr}
   .nowbtn{width:100%}
 }
+/* Duo (2026-12-16): system pill covers top-right language select
+   in closed + open-horizontal (no safe-area-right in this app). Shift top row left 84px. */
+@media(min-width:440px) and (max-width:520px),
+      (min-width:900px) and (max-width:1000px){
+  .top{padding-right:84px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
