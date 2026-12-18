@@ -8,9 +8,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="World clock and time zone converter">
+<meta name="description" content="世界の主要都市の現在時刻と時差をひと目で確認できる無料の世界時計。登録不要、ブラウザですぐ使えます。World clock and time zone converter.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="世界時計 無料｜世界の現在時刻・時差変換">
+<meta property="og:description" content="世界の主要都市の現在時刻と時差をひと目で確認できる無料の世界時計。">
+<meta property="og:url" content="https://skc-s.github.io/World-Clock/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="icons/icon-192.png">
-<title>世界時計</title>
+<title>世界時計 無料｜世界の現在時刻・時差変換</title>
 <style>
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -84,6 +89,7 @@ h2{font-size:18px;margin:28px 0 12px}
 </head>
 <body>
 <main class="wrap">
+  <div style="margin-bottom:8px"><a href="https://skc-s.github.io/Free-App-Store/" style="font-size:13px;font-weight:bold;color:#2563eb;text-decoration:none">🏠 Free App Store</a></div>
   <div class="top">
     <div class="seg" role="group" aria-label="hour format">
       <button id="h24" class="on" type="button">24h</button>
@@ -419,5 +425,6 @@ renderAll();
 setNow();renderConv();
 setInterval(tick,1000);
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6c8162f326f24eda98be4ffb43134be2"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
